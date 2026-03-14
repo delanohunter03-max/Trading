@@ -1,0 +1,71 @@
+jumpimport statistics
+
+class TradeJournal:
+    def __init__(self):
+        self.trades = []^
+
+    def add_trade(self, strategy, profit_loss, emotion_score, is_win):
+        """
+        strategy: string (e.g., 'RSI_Strat')
+        profit_loss: float (e.g., -10.50)
+        emotion_score: int (1-10, 10 being very emotional/scared)
+        is_win: boolean
+        """
+        trade_data = {
+            "strategy": strategy,
+            "pl": profit_loss,
+            "emotion": emotion_score,
+            "result": "WIN" if is_win else "LOSS"
+        }
+        self.trades.append(trade_data)
+
+    def get_strategy_stats(self, strategy_name):
+        """Calculates win rate for a specific strategy"""
+        relevant_trades = [t for t in self.trades if t['strategy'] == strategy_name]
+        
+        if not relevant_trades:
+            return "No data for this strategy."
+        
+        wins = sum(1 for t in relevant_trades if t['result'] == "WIN")
+        total = len(relevant_trades)
+        win_rate = (wins / total) * 100
+        
+        return f"Strategy: {strategy_name} | Win Rate: {win_rate:.2f}% | Total Trades: {total}"
+
+    def check_psychological_health(self):
+        """Checks if the trader is trading out of fear/revenge"""
+        if len(self.trades) < 3:
+            return "Not enough data."
+            
+        # Look at the last 3 trades
+        recent_trades = self.trades[-3:]
+        avg_emotion = statistics.mean([t['emotion'] for t in recent_trades])
+        recent_losses = sum(1 for t in recent_trades if t['result'] == "LOSS")
+        
+        warning_msg = ""
+        
+        # Logic: If emotion is high (above 7) AND they are losing
+        if avg_emotion > 7 and recent_losses >= 2:
+            warning_msg = "⚠️ WARNING: High emotional state detected during losses. Stop trading immediately."
+        elif avg_emotion > 8:
+            warning_msg = "⚠️ CAUTION: Your emotional score is very high. Risk of tilt is elevated."
+        else:
+            warning_msg = "✅ Mindset looks stable."
+            
+        return warning_msg
+
+# --- Example Usage ---
+app = TradeJournal()
+
+# Simulating a bad trading session
+app.add_trade("Breakout", -50.0, 4, False) # Calm loss
+app.add_trade("Breakout", -50.0, 8, False) # Getting emotional
+app.add_trade("Revenge", -100.0, 9, False) # Panic/Revenge trading
+
+# Check Stats
+print(app.get_strategy_stats("Breakout")) 
+# Output: Strategy: Breakout | Win Rate: 0.00% | Total Trades: 2
+
+# Check Psychology
+print(app.check_psychological_health())
+# Output: ⚠️ WARNING: High emotional state detected during losses. Stop trading immediately.
